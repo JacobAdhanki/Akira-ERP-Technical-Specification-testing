@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'docker-containers'
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  - job_name: 'akira-microservices'
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - admission-service:5001
+          - student-service:5002
+          - billing-service:5005
+          - iam-service:5007
+

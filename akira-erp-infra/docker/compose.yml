@@ -1,0 +1,74 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: akira_db
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  admission-service:
+    image: akira/admission:latest
+    ports: ["5001:5001"]
+    depends_on: [postgres]
+
+  student-service:
+    image: akira/student:latest
+    ports: ["5002:5002"]
+    depends_on: [postgres]
+
+  billing-service:
+    image: akira/billing:latest
+    ports: ["5005:5005"]
+    depends_on: [postgres]
+
+  iam-service:
+    image: akira/iam:latest
+    ports: ["5007:5007"]
+    depends_on: [postgres]
+
+  nginx:
+    image: nginx:alpine
+    ports: ["8080:80"]
+    depends_on:
+      - admission-service
+      - student-service
+      - billing-service
+      - iam-service
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    ports: ["8081:8080"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    depends_on: [cadvisor]
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on: [prometheus]
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
+
